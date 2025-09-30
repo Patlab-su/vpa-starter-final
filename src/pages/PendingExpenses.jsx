@@ -1,6 +1,8 @@
+// src/pages/PendingExpenses.jsx
 import React, { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "../api";
+import { ChevronLeft, Upload } from "lucide-react";
 import {
   ArrowLeft,
   Check,
@@ -11,7 +13,7 @@ import {
 import BottomNav from "../components/BottomNav";
 import { useAuth } from "../context/AuthContext";
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:3000";
+const API = import.meta.env.VITE_API_BASE;
 
 const TYPE_LABEL = {
   Materials: "ค่าวัสดุก่อสร้าง",
@@ -22,9 +24,9 @@ const TYPE_LABEL = {
   Other: "อื่นๆ",
 };
 
-export default function PendingExpenses() {
+function PendingExpenses() {
   const navigate = useNavigate();
-  const { user } = useAuth(); // ✅ role มาจาก AuthContext
+  const { user } = useAuth();
 
   const [sites, setSites] = useState([]);
   const [siteId, setSiteId] = useState(""); // "" = ทั้งหมด
@@ -34,6 +36,9 @@ export default function PendingExpenses() {
   // modal ปฏิเสธ
   const [rejecting, setRejecting] = useState(null);
   const [rejectReason, setRejectReason] = useState("");
+
+  // modal ขยายรูป
+  const [previewImage, setPreviewImage] = useState(null);
 
   const total = useMemo(
     () => items.reduce((s, it) => s + Number(it.amount || 0), 0),
@@ -107,9 +112,12 @@ export default function PendingExpenses() {
             onClick={() => navigate(-1)}
             className="flex items-center gap-1 text-blue-600"
           >
-            <ArrowLeft className="w-5 h-5" /> ย้อนกลับ
-          </button>
-          <h1 className="text-lg font-bold">บิลที่รอการอนุมัติ</h1>
+            <ChevronLeft className="w-6 h-6 stroke-[3]" />
+          <span className="text-lg font-medium text-blue-600">Back</span>
+        </button>
+          
+          <h1 className="text-lg font-bold flex-1 text-center">บิลที่รอการอนุมัติ</h1>
+          <div className="w-16" /> {/* spacer ให้ Title อยู่กลางจริงๆ */}
         </div>
       </div>
 
@@ -142,71 +150,103 @@ export default function PendingExpenses() {
             ไม่มีบิลรออนุมัติ
           </div>
         ) : (
-          <ul className="space-y-3">
+          <ul className="space-y-4">
             {items.map((e) => (
               <li
                 key={e.expense_id}
-                className="border rounded-2xl p-4 bg-white shadow-sm"
+                className="border rounded-2xl p-4 bg-white shadow-sm hover:shadow-md transition"
               >
-                <div className="flex justify-between items-start">
+                {/* Header */}
+                <div className="flex justify-between items-start mb-2">
                   <div>
-                    <div className="font-semibold">
+                    <div className="text-base font-bold text-blue-900">
                       {TYPE_LABEL[e.expense_type] || e.expense_type}
                     </div>
-                    <div className="text-sm text-gray-600">
-                      {e.description || "-"}
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      วันที่:{" "}
-                      {e.expense_date
-                        ? new Date(e.expense_date).toLocaleDateString("th-TH")
-                        : "-"}{" "}
-                      • ผู้ขาย: {e.vendor_name || "-"}
-                    </div>
-                    <div className="mt-2 text-blue-900 font-bold">
+                    <p className="text-sm text-gray-600">
+                      ไซต์งาน:{" "}
+                      <span className="font-medium">{e.site_name || "-"}</span>
+                    </p>
+                    <p className="text-sm text-gray-600">
+                      ผู้ขอ:{" "}
+                      <span className="font-medium">
+                        {e.requested_by_display || "-"}
+                      </span>
+                    </p>
+                    <p className="text-sm text-gray-600 mb-2">
+                      รายละเอียด:{" "}
+                      <span className="font-medium ">
+                        {e.description || "-"}
+                      </span>
+                      
+                    </p>
+                    
+                    
+                    <p className="text-xs text-gray-500 ">
+                      ส่งคำขอเมื่อ : &nbsp;&nbsp; {" "}
+                      {e.created_at
+                        ?  new Date(e.created_at).toLocaleDateString("th-TH")
+                        : "-"}
+                    </p>
+                  </div>
+                  <div className="text-right">  
+                    <div className="text-blue-900 font-bold text-lg">
                       {Number(e.amount).toLocaleString("th-TH", {
                         style: "currency",
                         currency: "THB",
                         maximumFractionDigits: 0,
                       })}
                     </div>
-
-                    {e.receipt_image && (
-                      <a
-                        className="inline-flex items-center gap-1 text-sm text-blue-600 mt-2"
-                        href={`${API}${e.receipt_image}`}
-                        target="_blank"
-                        rel="noreferrer"
-                      >
-                        <ImageIcon className="w-4 h-4" />
-                        ดูใบเสร็จ
-                      </a>
-                    )}
                   </div>
-
-                  {/* ✅ ปุ่มอนุมัติ/ปฏิเสธ เฉพาะ admin/ceo/secretary */}
-                  {["admin", "ceo", "secretary"].includes(user?.role) && (
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => approve(e.expense_id)}
-                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700"
-                        title="อนุมัติ"
-                      >
-                        <Check className="w-4 h-4" /> อนุมัติ
-                      </button>
-                      <button
-                        onClick={() => {
-                          setRejecting(e);
-                          setRejectReason("");
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
-                        title="ปฏิเสธ"
-                      >
-                        <X className="w-4 h-4" /> ปฏิเสธ
-                      </button>
-                    </div>
-                  )}
                 </div>
+
+                
+
+                {/* Dates */}
+                <div className="flex justify-between text-xs text-gray-500 mb-2">
+                  <span>
+                    วันที่ค่าใช้จ่าย :{" "}
+                    {e.expense_date
+                      ? new Date(e.expense_date).toLocaleDateString("th-TH")
+                      : "-"}
+                  </span>
+                  {e.vendor_name && <span>ผู้ขาย: {e.vendor_name}</span>}
+                </div>
+
+                {/* Receipt button */}
+                {e.receipt_image && (
+                  <div className="mt-3">
+                    <button
+                      onClick={() =>
+                        setPreviewImage(`${API}${e.receipt_image}`)
+                      }
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-lg border text-sm text-blue-600 hover:bg-blue-50"
+                    >
+                      <ImageIcon className="w-4 h-4" />
+                      ดูใบเสร็จ
+                    </button>
+                  </div>
+                )}
+
+                {/* Actions */}
+                {["admin", "ceo", "Secretary"].includes(user?.role) && (
+                  <div className="flex gap-2 mt-4 justify-end">
+                    <button
+                      onClick={() => approve(e.expense_id)}
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-green-600 text-white hover:bg-green-700"
+                    >
+                      <Check className="w-4 h-4" /> อนุมัติ
+                    </button>
+                    <button
+                      onClick={() => {
+                        setRejecting(e);
+                        setRejectReason("");
+                      }}
+                      className="inline-flex items-center gap-1 px-4 py-2 rounded-lg bg-red-600 text-white hover:bg-red-700"
+                    >
+                      <X className="w-4 h-4" /> ปฏิเสธ
+                    </button>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
@@ -262,7 +302,23 @@ export default function PendingExpenses() {
         </div>
       )}
 
+      {/* Image Preview Modal */}
+      {previewImage && (
+        <div
+          className="fixed inset-0 bg-black/70 z-30 flex items-center justify-center"
+          onClick={() => setPreviewImage(null)}
+        >
+          <img
+            src={previewImage}
+            alt="preview"
+            className="max-h-[90%] max-w-[90%] rounded-lg shadow-lg"
+          />
+        </div>
+      )}
+
       <BottomNav />
     </div>
   );
 }
+
+export default PendingExpenses;

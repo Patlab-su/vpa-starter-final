@@ -29,7 +29,9 @@ export default function SiteProgressEdit() {
     const s = Number(form.structure || 0);
     const e = Number(form.electrical || 0);
     const p = Number(form.plumbing || 0);
-    const hasAny = [form.structure, form.electrical, form.plumbing].some((x) => x !== "" && x !== null && x !== undefined);
+    const hasAny = [form.structure, form.electrical, form.plumbing].some(
+      (x) => x !== "" && x !== null && x !== undefined
+    );
     const avg = hasAny ? Math.round((s + e + p) / 3) : "";
     setForm((prev) => ({ ...prev, overall: avg }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -59,7 +61,7 @@ export default function SiteProgressEdit() {
       const res = await axios.post("/api/upload/site-image", fd, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-      if (res.data?.filename) return res.data.filename;
+      if (res.data?.url) return res.data.url; // ✅ ใช้ url แทน filename
       return null;
     } catch (err) {
       console.error("Upload error", err);
@@ -72,11 +74,11 @@ export default function SiteProgressEdit() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      let uploadedFileName = form.image_url;
+      let uploadedUrl = form.image_url;
 
       if (imageFile) {
-        const fname = await handleImageUpload();
-        if (fname) uploadedFileName = fname;
+        const url = await handleImageUpload();
+        if (url) uploadedUrl = url;
       }
 
       await axios.post(`/api/sites/${id}/progress`, {
@@ -85,7 +87,7 @@ export default function SiteProgressEdit() {
         structure: numberOrEmpty(form.structure),
         electrical: numberOrEmpty(form.electrical),
         plumbing: numberOrEmpty(form.plumbing),
-        image_url: uploadedFileName || null,
+        image_url: uploadedUrl || null, // ✅ เก็บ url เต็ม เช่น /uploads/sites/xxx.webp
       });
 
       navigate(`/sites/${id}`);
@@ -113,7 +115,9 @@ export default function SiteProgressEdit() {
         <form onSubmit={handleSubmit} className="mt-4 space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm text-gray-600 mb-1">งานโครงสร้าง (%)</label>
+              <label className="block text-sm text-gray-600 mb-1">
+                งานโครงสร้าง (%)
+              </label>
               <input
                 type="number"
                 name="structure"
@@ -126,7 +130,9 @@ export default function SiteProgressEdit() {
               />
             </div>
             <div>
-              <label className="block text-sm text-gray-600 mb-1">งานระบบไฟ (%)</label>
+              <label className="block text-sm text-gray-600 mb-1">
+                งานระบบไฟ (%)
+              </label>
               <input
                 type="number"
                 name="electrical"
@@ -139,7 +145,9 @@ export default function SiteProgressEdit() {
               />
             </div>
             <div>
-              <label className="block text-sm text-gray-600 mb-1">งานระบบน้ำ (%)</label>
+              <label className="block text-sm text-gray-600 mb-1">
+                งานระบบน้ำ (%)
+              </label>
               <input
                 type="number"
                 name="plumbing"
@@ -152,7 +160,9 @@ export default function SiteProgressEdit() {
               />
             </div>
             <div>
-              <label className="block text-sm text-gray-600 mb-1">เปอร์เซ็นรวม (คำนวณอัตโนมัติ)</label>
+              <label className="block text-sm text-gray-600 mb-1">
+                เปอร์เซ็นรวม (คำนวณอัตโนมัติ)
+              </label>
               <input
                 type="number"
                 name="overall"
@@ -165,17 +175,30 @@ export default function SiteProgressEdit() {
 
           {/* Upload */}
           <div className="rounded-xl border p-4">
-            <label className="block text-sm text-gray-600 mb-2">อัปโหลดภาพปกล่าสุดของไซต์</label>
+            <label className="block text-sm text-gray-600 mb-2">
+              อัปโหลดภาพปกล่าสุดของไซต์
+            </label>
             <div className="flex items-center gap-3">
               <label className="inline-flex items-center gap-2 px-3 py-2 rounded-full border cursor-pointer hover:bg-gray-50">
                 <Upload className="w-4 h-4" />
                 เลือกรูปภาพ
-                <input type="file" accept="image/*" className="hidden" onChange={handleImageChange} />
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageChange}
+                />
               </label>
-              {uploading && <span className="text-blue-600 text-sm">กำลังอัปโหลด...</span>}
+              {uploading && (
+                <span className="text-blue-600 text-sm">กำลังอัปโหลด...</span>
+              )}
             </div>
             {preview ? (
-              <img src={preview} alt="preview" className="mt-3 w-full h-48 object-cover rounded-lg" />
+              <img
+                src={preview}
+                alt="preview"
+                className="mt-3 w-full h-48 object-cover rounded-lg"
+              />
             ) : form.image_url ? (
               <div className="mt-3 flex items-center gap-2 text-gray-600">
                 <ImageIcon className="w-4 h-4" /> {form.image_url}

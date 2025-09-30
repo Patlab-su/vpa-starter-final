@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { ChevronLeft } from "lucide-react";
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:3000";
+const API = import.meta.env.VITE_API_BASE;
 
 const WorkerFormAdd = () => {
   const navigate = useNavigate();
@@ -67,14 +67,16 @@ const WorkerFormAdd = () => {
             className="inline-flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 active:bg-gray-200 transition"
           >
             <ChevronLeft className="w-6 h-6 stroke-[3]" />
-            <span className="text-lg font-medium text-blue-600">ย้อนกลับ</span>
-          </button>
+                                    <span className="text-lg font-medium text-blue-600">Back</span>
+                                  </button>
+                                  <h2 className="text-xl font-bold text-center flex-1">เพิ่มพนักงาน</h2>
+        <div className="w-16" /> {/* spacer ให้ Title อยู่กลางจริงๆ */}
         </div>
       </div>
 
       {/* Form Content */}
       <div className="p-4 max-w-screen-md mx-auto">
-        <h2 className="text-xl font-bold mb-4">เพิ่มพนักงาน</h2>
+          
         <form onSubmit={handleSubmit} className="space-y-4 bg-white p-6 rounded-xl shadow border">
           
           {/* First Name */}

@@ -18,9 +18,13 @@ import SiteProgressEdit from "./pages/SiteProgressEdit";
 // ✅ หน้าใหม่
 import ExpenseSummary from "./pages/ExpenseSummary";
 import ExpenseFormAdd from "./pages/ExpenseFormAdd";   // <--- ฟอร์มเพิ่มบิล
-import Profile from "./pages/Profile";                 // ✅ เปลี่ยนชื่อให้ตรง
+import Profile from "./pages/Profile";                 // ✅ โปรไฟล์
 import PendingExpenses from "./pages/PendingExpenses";
 
+// ✅ Admin manage users
+import UserManage from "./pages/UserManage";
+import UserFormEdit from "./pages/UserFormEdit";       // ✅ เพิ่มไฟล์แก้ไขผู้ใช้
+import UserFormAdd from "./pages/UserFormAdd";
 function App() {
   return (
     <AuthProvider>
@@ -51,9 +55,13 @@ function App() {
           <Route path="/expenses/summary" element={<ExpenseSummary />} />
           <Route path="/expenses/pending" element={<PendingExpenses />} />
 
-          {/* ✅ Profile */}
+          {/* Profile */}
           <Route path="/profile" element={<Profile />} />
 
+          {/* ✅ Admin Manage Users */}
+          <Route path="/users/manage" element={<UserManage />} />
+          <Route path="/users/:id/edit" element={<UserFormEdit />} /> {/* ✅ route ใหม่ */}
+          <Route path="/users/add" element={<UserFormAdd />} />
           {/* Fallback */}
           <Route path="*" element={<Dashboard />} />
         </Routes>

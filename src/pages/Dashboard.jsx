@@ -7,12 +7,29 @@ import {
   ChevronRight,
   MapPin,
   LogOut,
+  Users as UsersIcon,
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import BottomNav from "../components/BottomNav";
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:3000";
+const API = import.meta.env.VITE_API_BASE;
 axios.defaults.withCredentials = true;
+
+// ✅ แปลง image_url จาก DB → src พร้อมใช้งาน
+const resolveSiteImage = (image_url) => {
+  if (!image_url) return "https://picsum.photos/800/400?blur=2";
+
+  const url = String(image_url);
+
+  // ถ้า backend ส่งมาเป็น URL เต็ม
+  if (/^https?:\/\//i.test(url)) return url;
+
+  // ถ้า backend ส่งมาเป็น path เช่น "/uploads/sites/xxx.webp"
+  if (url.startsWith("/uploads")) return `${API}${url}`;
+
+  // ถ้า backend ส่งมาเป็นชื่อไฟล์ เช่น "xxx.webp"
+  return `${API}/uploads/sites/${url}`;
+};
 
 const Dashboard = () => {
   const { logout } = useAuth();
@@ -23,7 +40,6 @@ const Dashboard = () => {
     const fetchData = async () => {
       try {
         const res = await axios.get(`/api/dashboard`);
-
         setData(res.data);
       } catch (err) {
         console.error("Fetch dashboard error", err);
@@ -86,11 +102,7 @@ const Dashboard = () => {
               {/* Cover */}
               <div className="relative w-full aspect-[16/9]">
                 <img
-                  src={
-                    site.image_url
-                      ? `${API}/uploads/sites/${site.image_url}`
-                      : "https://picsum.photos/800/400?blur=2"
-                  }
+                  src={resolveSiteImage(site.image_url)}
                   alt={site.site_name}
                   className="absolute inset-0 w-full h-full object-cover"
                   loading="lazy"
@@ -108,9 +120,11 @@ const Dashboard = () => {
                 >
                   {site.site_name}
                 </h3>
-                <p className="text-sm text-gray-600 line-clamp-2">
-                  {site.description}
-                </p>
+                {site.description && (
+                  <p className="text-sm text-gray-600 line-clamp-2">
+                    {site.description}
+                  </p>
+                )}
                 <p className="text-xs text-gray-500 mt-1">
                   สถานะ:{" "}
                   <span
@@ -158,13 +172,26 @@ const Dashboard = () => {
         )}
 
         {/* Add Project → admin/ceo เท่านั้น */}
-        {["admin", "ceo"].includes(role) && (
+        {["admin", "CEO"].includes(role) && (
           <div className="mt-6 flex justify-center">
             <button
               onClick={() => navigate("/sites/add")}
               className="px-5 py-2 rounded-full bg-blue-500 text-white hover:bg-blue-600 transition shadow-sm"
             >
               + เพิ่มไซต์งาน
+            </button>
+          </div>
+        )}
+
+        {/* Manage Users → admin เท่านั้น */}
+        {role === "admin" && (
+          <div className="mt-4 flex justify-center">
+            <button
+              onClick={() => navigate("/users/manage")}
+              className="px-5 py-2 rounded-full bg-purple-600 text-white hover:bg-purple-700 transition shadow-sm flex items-center gap-2"
+            >
+              <UsersIcon className="w-4 h-4" />
+              จัดการบัญชีผู้ใช้
             </button>
           </div>
         )}

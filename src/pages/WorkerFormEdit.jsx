@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import { ChevronLeft } from "lucide-react";
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:3000";
+const API = import.meta.env.VITE_API_BASE;
 axios.defaults.withCredentials = true;
 
 const IOSBack = ({ onClick }) => (

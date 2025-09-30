@@ -6,7 +6,7 @@ import axios from "axios";
 import BottomNav from "../components/BottomNav";
 import { useAuth } from "../context/AuthContext";
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:3000";
+const API = import.meta.env.VITE_API_BASE;
 
 export default function WorkerDetail() {
   const { id } = useParams();
@@ -68,7 +68,7 @@ export default function WorkerDetail() {
             onClick={() => navigate(-1)}
             className="inline-flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 active:bg-gray-200 transition"
           >
-            <ChevronLeft className="w-6 h-6 stroke-[3]" />
+            <ChevronLeft className="w-6 h-6 stroke-[3]  text-blue-600  " />
             <span className="text-lg font-medium text-blue-600">Back</span>
           </button>
         </div>

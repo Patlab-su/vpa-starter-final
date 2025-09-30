@@ -2,11 +2,12 @@
 import React, { useEffect, useState } from "react";
 import axios from "axios";
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from "recharts";
-import { Calendar, FileDown, FileText } from "lucide-react";
+import { Calendar, FileDown, FileText, AlertTriangle } from "lucide-react";
 import BottomNav from "../components/BottomNav";
 import { useNavigate } from "react-router-dom";
+import { useAuth } from "../context/AuthContext"; // ✅ ใช้ AuthContext
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:3000";
+const API = import.meta.env.VITE_API_BASE;
 
 const COLORS = ["#16a34a", "#2563eb", "#f97316", "#eab308", "#06b6d4"];
 
@@ -21,6 +22,7 @@ const TYPE_LABEL = {
 
 const ExpenseSummary = () => {
   const navigate = useNavigate();
+  const { user } = useAuth(); // ✅ ได้ role ของ user
   const [sites, setSites] = useState([]);
   const [siteId, setSiteId] = useState("all"); // ✅ default = ทั้งหมด
   const [data, setData] = useState([]);
@@ -28,6 +30,27 @@ const ExpenseSummary = () => {
 
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
+
+  // 🚫 Foreman ไม่ให้เข้า
+  if (user?.role === "Foreman") {
+    return (
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center p-6">
+        <AlertTriangle className="w-12 h-12 text-red-500 mb-4" />
+        <h1 className="text-lg font-bold text-red-600 mb-2">
+          คุณไม่มีสิทธิ์เข้าถึงหน้านี้
+        </h1>
+        <p className="text-gray-600 text-sm mb-6">
+          
+        </p>
+        <button
+          onClick={() => navigate("/dashboard")}
+          className="px-4 py-2 bg-blue-600 text-white rounded-xl hover:bg-blue-700"
+        >
+          กลับไปหน้าหลัก
+        </button>
+      </div>
+    );
+  }
 
   // โหลดรายชื่อไซต์
   useEffect(() => {
@@ -107,7 +130,7 @@ const ExpenseSummary = () => {
       {/* Header */}
       <div className="sticky top-0 z-10 bg-white/80 backdrop-blur border-b">
         <div className="mx-auto max-w-screen-sm px-4 py-4 flex items-center gap-3">
-          <span className="text-md font-bold ml-2">รายละเอียดค่าใช้จ่าย</span>
+          <span className="text-md font-bold ml-2 flex-1 text-center">รายละเอียดค่าใช้จ่าย</span>
         </div>
       </div>
 
@@ -123,9 +146,7 @@ const ExpenseSummary = () => {
 
         {/* Site Select */}
         <div className="mb-5">
-          <label className="block text-sm font-medium mb-1">
-            เลือกไซต์งาน
-          </label>
+          <label className="block text-sm font-medium mb-1">เลือกไซต์งาน</label>
           <select
             value={siteId}
             onChange={(e) => setSiteId(e.target.value)}
@@ -157,9 +178,7 @@ const ExpenseSummary = () => {
                 ))}
               </Pie>
               <Tooltip
-                formatter={(v) =>
-                  `${Number(v).toLocaleString("th-TH")} บาท`
-                }
+                formatter={(v) => `${Number(v).toLocaleString("th-TH")} บาท`}
               />
             </PieChart>
           </ResponsiveContainer>

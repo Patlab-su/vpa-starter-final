@@ -3,9 +3,9 @@ import React, { useEffect, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import axios from "../api";
 import { Pencil, Save, X, Camera } from "lucide-react";
-import BottomNav from "../components/BottomNav";   // ✅ import เข้ามา
+import BottomNav from "../components/BottomNav";
 
-const API = import.meta.env.VITE_API_BASE || "http://localhost:3000";
+const API = import.meta.env.VITE_API_BASE;
 
 export default function Profile() {
   const { user } = useAuth();
@@ -14,7 +14,8 @@ export default function Profile() {
   const [loading, setLoading] = useState(true);
   const [editMode, setEditMode] = useState(false);
 
-  const canManageAll = ["admin", "ceo", "secretary"].includes(user?.role);
+  // ✅ role ที่สามารถแก้ไข email, role ได้
+  const canManageAll = ["admin", "CEO", "Secretary"].includes(user?.role);
 
   useEffect(() => {
     const loadProfile = async () => {
@@ -33,7 +34,9 @@ export default function Profile() {
     if (user?.user_id) loadProfile();
   }, [user]);
 
-  const handleChange = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const handleChange = (e) =>
+    setForm({ ...form, [e.target.name]: e.target.value });
+
   const handleFileChange = (e) => setFile(e.target.files[0]);
 
   const handleSave = async () => {
@@ -69,13 +72,20 @@ export default function Profile() {
 
   if (loading) return <div className="p-4">กำลังโหลด...</div>;
 
+  // ✅ avatar URL (ใช้ UI Avatar ถ้าไม่มีรูป)
+  const avatarUrl = form.profile_picture
+    ? `${API}${form.profile_picture}`
+    : `https://ui-avatars.com/api/?name=${encodeURIComponent(
+        `${form.first_name || "U"} ${form.last_name || ""}`
+      )}&background=random&bold=true`;
+
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
       <div className="p-6 max-w-screen-sm mx-auto text-center">
         {/* Avatar */}
         <div className="relative inline-block mb-4">
           <img
-            src={form.profile_picture ? `${API}${form.profile_picture}` : "/default-avatar.png"}
+            src={avatarUrl}
             alt="avatar"
             className="w-32 h-32 rounded-full border shadow object-cover mx-auto"
           />
@@ -138,9 +148,9 @@ export default function Profile() {
                 className="border rounded px-2 py-1"
               >
                 <option value="admin">Admin</option>
-                <option value="ceo">CEO</option>
-                <option value="secretary">Secretary</option>
-                <option value="foreman">Foreman</option>
+                <option value="CEO">CEO</option>
+                <option value="Secretary">Secretary</option>
+                <option value="Foreman">Foreman</option>
                 <option value="staff">Staff</option>
               </select>
             ) : (

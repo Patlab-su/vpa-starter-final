@@ -3,7 +3,32 @@ import React, { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios, { API_BASE_URL } from "../api";
 import { ChevronLeft } from "lucide-react";
-import BottomNav from "../components/BottomNav";   // ✅ เพิ่มบรรทัดนี้
+import BottomNav from "../components/BottomNav";
+
+const toDateInput = (v) => {
+  if (!v) return "";
+  const s = String(v);
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return s.slice(0, 10);
+  return d.toISOString().slice(0, 10);
+};
+
+const resolveSiteImage = (image_url) => {
+  if (!image_url) return "";
+  const url = String(image_url);
+  if (/^https?:\/\//i.test(url)) return url;              // URL เต็ม
+  if (url.startsWith("/uploads")) return `${API_BASE_URL}${url}`; // พาธจากเซิร์ฟเวอร์
+  return `${API_BASE_URL}/uploads/sites/${url}`;          // ชื่อไฟล์ล้วน
+};
+
+const STATUS_OPTIONS = [
+  "Planning",
+  "In Progress",
+  "Completed",
+  "On Hold",
+  "Cancelled",
+];
 
 export default function SiteEdit() {
   const { id } = useParams();
@@ -13,30 +38,68 @@ export default function SiteEdit() {
 
   useEffect(() => {
     axios.get(`/api/sites/${id}`).then((res) => {
-      setForm(res.data.data || {});
+      const d = res.data.data || {};
+      setForm({
+        ...d,
+        start_date: toDateInput(d.start_date),
+        end_date: toDateInput(d.end_date),
+      });
       setLoading(false);
     });
   }, [id]);
 
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value, type } = e.target;
+    // เก็บ number เป็น string ได้ แต่กัน NaN เล็กน้อย
+    if (type === "number") {
+      setForm({ ...form, [name]: value });
+    } else {
+      setForm({ ...form, [name]: value });
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     try {
-      // แปลง "" เป็น null ก่อนส่ง
+      // แปลง "" เป็น null + กันวันที่เป็น YYYY-MM-DD
       const cleanForm = Object.fromEntries(
-        Object.entries(form).map(([k, v]) => [k, v === "" ? null : v])
+        Object.entries({
+          ...form,
+          start_date: toDateInput(form.start_date),
+          end_date: toDateInput(form.end_date),
+        }).map(([k, v]) => [k, v === "" ? null : v])
       );
       await axios.put(`/api/sites/${id}`, cleanForm);
       navigate(`/sites/${id}`);
     } catch (err) {
       console.error("บันทึกข้อมูลไซต์ผิดพลาด:", err);
+      alert(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          "บันทึกข้อมูลไซต์ผิดพลาด"
+      );
+    }
+  };
+
+  const handleDelete = async () => {
+    if (window.confirm("คุณแน่ใจหรือไม่ว่าต้องการลบไซต์งานนี้?")) {
+      try {
+        await axios.delete(`/api/sites/${id}`);
+        navigate("/sites");
+      } catch (err) {
+        console.error("ลบไซต์ผิดพลาด:", err);
+        alert(
+          err?.response?.data?.message ||
+            err?.response?.data?.error ||
+            "ลบไซต์ผิดพลาด"
+        );
+      }
     }
   };
 
   if (loading) return <div className="p-4">กำลังโหลด...</div>;
+
+  const previewSrc = resolveSiteImage(form.image_url);
 
   return (
     <div className="min-h-screen bg-gray-50 pb-24">
@@ -47,8 +110,8 @@ export default function SiteEdit() {
             onClick={() => navigate(-1)}
             className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-gray-100 text-blue-600 hover:bg-gray-200 active:translate-y-px"
           >
-            <ChevronLeft className="w-5 h-5" />
-            <span className="font-medium">Back</span>
+            <ChevronLeft className="w-6 h-6 stroke-[3]" />
+            <span className="text-lg font-medium text-blue-600">Back</span>
           </button>
           <h1 className="ml-2 text-base font-bold">แก้ไขข้อมูลไซต์</h1>
         </div>
@@ -71,6 +134,7 @@ export default function SiteEdit() {
               value={form.site_name || ""}
               onChange={handleChange}
               className="mt-1 block w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+              required
             />
           </div>
 
@@ -85,6 +149,7 @@ export default function SiteEdit() {
               onChange={handleChange}
               className="mt-1 block w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
               rows={3}
+              required
             />
           </div>
 
@@ -100,6 +165,7 @@ export default function SiteEdit() {
                 value={form.start_date || ""}
                 onChange={handleChange}
                 className="mt-1 block w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+                required
               />
             </div>
             <div>
@@ -137,13 +203,15 @@ export default function SiteEdit() {
             </label>
             <select
               name="status"
-              value={form.status || ""}
+              value={form.status || "Planning"}
               onChange={handleChange}
               className="mt-1 block w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
             >
-              <option value="Planned">Planned</option>
-              <option value="In Progress">In Progress</option>
-              <option value="Completed">Completed</option>
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -155,9 +223,12 @@ export default function SiteEdit() {
             <input
               type="number"
               name="budget"
-              value={form.budget || ""}
+              value={form.budget ?? ""}
               onChange={handleChange}
               className="mt-1 block w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+              min="0"
+              step="0.01"
+              placeholder="เช่น 1000000"
             />
           </div>
 
@@ -176,10 +247,10 @@ export default function SiteEdit() {
             />
           </div>
 
-          {/* Cover Image (file name) */}
+          {/* Cover Image (string) */}
           <div>
             <label className="block text-sm font-medium text-gray-700">
-              ชื่อไฟล์รูปปก
+              ชื่อไฟล์/ลิงก์รูปปก
             </label>
             <input
               type="text"
@@ -187,10 +258,11 @@ export default function SiteEdit() {
               value={form.image_url || ""}
               onChange={handleChange}
               className="mt-1 block w-full border border-gray-300 rounded-xl p-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400"
+              placeholder="เช่น site_123.jpg หรือ /uploads/sites/site_123.jpg หรือ URL เต็ม"
             />
-            {form.image_url && (
+            {previewSrc && (
               <img
-                src={`${API_BASE_URL}/uploads/sites/${form.image_url}`}
+                src={previewSrc}
                 alt="site cover"
                 className="w-full h-40 object-cover mt-3 rounded-xl border"
               />
@@ -203,6 +275,15 @@ export default function SiteEdit() {
             className="w-full bg-blue-600 text-white py-3 rounded-xl font-semibold hover:bg-blue-700 active:translate-y-px shadow"
           >
             บันทึกการเปลี่ยนแปลง
+          </button>
+
+          {/* Delete */}
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="w-full bg-red-600 text-white py-3 rounded-xl font-semibold hover:bg-red-700 active:translate-y-px shadow mt-3"
+          >
+            ลบไซต์งาน
           </button>
         </form>
       </div>

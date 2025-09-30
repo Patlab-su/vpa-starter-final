@@ -72,7 +72,7 @@ export default function WorkersBySite() {
           onClick={() => navigate(-1)}
           className="inline-flex items-center gap-2 px-3 py-2 rounded-full hover:bg-gray-100 active:bg-gray-200 transition"
         >
-          <ChevronLeft className="w-6 h-6 stroke-[3]" />
+          <ChevronLeft className="w-6 h-6 stroke-[3]  text-blue-600 " />
           <span className="text-lg font-medium text-blue-600">Back</span>
         </button>
       </div>
